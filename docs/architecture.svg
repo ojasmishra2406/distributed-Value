@@ -1,0 +1,207 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 960" width="1600" height="960" style="background:#ffffff; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;">
+  <defs>
+    <!-- Arrowhead markers -->
+    <marker id="arrow-dark" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1.5 L 8 5 L 0 8.5 z" fill="#1e293b"/>
+    </marker>
+    <marker id="arrow-blue" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1.5 L 8 5 L 0 8.5 z" fill="#2563eb"/>
+    </marker>
+    <marker id="arrow-slate" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1.5 L 8 5 L 0 8.5 z" fill="#475569"/>
+    </marker>
+    <marker id="arrow-subtle" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="4" markerHeight="4" orient="auto-start-reverse">
+      <path d="M 0 2 L 6 5 L 0 8 z" fill="#64748b"/>
+    </marker>
+  </defs>
+
+  <!-- Background -->
+  <rect width="1600" height="960" fill="#ffffff"/>
+
+  <!-- ==================== HEADER ==================== -->
+  <text x="800" y="52" text-anchor="middle" font-size="28" font-weight="700" fill="#0f172a" letter-spacing="-0.3">Distributed Key-Value Store (Dynamo-style)</text>
+
+  <!-- ==================== LEFT: CLIENT ==================== -->
+  <g transform="translate(25, 385)">
+    <rect width="125" height="76" rx="6" fill="#f8fafc" stroke="#334155" stroke-width="1.6"/>
+    <text x="62.5" y="44" text-anchor="middle" font-size="16" font-weight="700" fill="#0f172a">Client</text>
+  </g>
+
+  <!-- Arrow: Client -> Coordinator -->
+  <path d="M 150 423 L 180 423" fill="none" stroke="#334155" stroke-width="1.8" marker-end="url(#arrow-dark)"/>
+
+  <!-- ==================== COORDINATOR NODE ==================== -->
+  <g transform="translate(182, 308)">
+    <rect width="212" height="230" rx="8" fill="#ffffff" stroke="#1e293b" stroke-width="1.8"/>
+    <!-- Header bar -->
+    <rect x="0" y="0" width="212" height="42" rx="8" fill="#f1f5f9" stroke="#1e293b" stroke-width="1.8"/>
+    <rect x="0.9" y="24" width="210.2" height="18" fill="#f1f5f9"/>
+    <line x1="0" y1="42" x2="212" y2="42" stroke="#1e293b" stroke-width="1.6"/>
+    <text x="106" y="27" text-anchor="middle" font-size="14.5" font-weight="700" fill="#0f172a">Coordinator Node (any node)</text>
+
+    <!-- Write Info Box -->
+    <rect x="11" y="56" width="190" height="75" rx="4" fill="#eff6ff" stroke="#bfdbfe" stroke-width="1"/>
+    <text x="106" y="76" text-anchor="middle" font-size="12" font-weight="700" fill="#1e40af">Write Path</text>
+    <text x="106" y="95" text-anchor="middle" font-size="11" font-weight="500" fill="#2563eb">Forwards write to N=3 replicas</text>
+    <text x="106" y="114" text-anchor="middle" font-size="11" font-weight="600" fill="#1e40af">Waits for W=2 acknowledgements</text>
+
+    <!-- Read Info Box -->
+    <rect x="11" y="142" width="190" height="75" rx="4" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1"/>
+    <text x="106" y="162" text-anchor="middle" font-size="12" font-weight="700" fill="#1e293b">Read Path</text>
+    <text x="106" y="181" text-anchor="middle" font-size="11" font-weight="500" fill="#475569">Queries replicas concurrently</text>
+    <text x="106" y="200" text-anchor="middle" font-size="11" font-weight="600" fill="#0f172a">Resolves stale data via R=2 quorum</text>
+  </g>
+
+  <!-- ==================== KUBERNETES STATEFULSET ENCLOSURE ==================== -->
+  <g transform="translate(545, 95)">
+    <rect width="755" height="795" rx="10" fill="#fafafa" stroke="#94a3b8" stroke-width="1.6" stroke-dasharray="6 4"/>
+    <!-- Title Badge -->
+    <rect x="24" y="16" width="355" height="30" rx="4" fill="#e2e8f0" stroke="#cbd5e1" stroke-width="1"/>
+    <text x="36" y="36" font-size="14" font-weight="700" fill="#1e293b">Kubernetes StatefulSet (persistent volumes)</text>
+  </g>
+
+  <!-- ==================== CENTER: CONSISTENT HASH RING ==================== -->
+  <g transform="translate(915, 450)">
+    <!-- Highlight arc for N=3 replicas (spanning Node A, Node B, Node C) -->
+    <path d="M -195 -115 A 215 215 0 0 1 205 -20" fill="none" stroke="#bfdbfe" stroke-width="26" stroke-linecap="round" opacity="0.45"/>
+    
+    <!-- Base Circular Ring -->
+    <circle cx="0" cy="0" r="200" fill="none" stroke="#cbd5e1" stroke-width="2" stroke-dasharray="6 5"/>
+
+    <!-- Ring Center Text -->
+    <text x="0" y="-8" text-anchor="middle" font-size="17" font-weight="700" fill="#334155">Consistent Hash Ring</text>
+    <text x="0" y="15" text-anchor="middle" font-size="12.5" font-weight="500" fill="#64748b">Token Ring Mapping</text>
+
+    <!-- N=3 Replicas label pill -->
+    <g transform="translate(85, -255)">
+      <rect x="0" y="0" width="135" height="30" rx="4" fill="#eff6ff" stroke="#2563eb" stroke-width="1.5"/>
+      <text x="67.5" y="20" text-anchor="middle" font-size="13" font-weight="700" fill="#2563eb">N=3 replicas</text>
+    </g>
+
+    <!-- NODE B: Top / Replica 2 -->
+    <g transform="translate(25, -200)">
+      <rect x="-65" y="-30" width="130" height="60" rx="6" fill="#eff6ff" stroke="#2563eb" stroke-width="2"/>
+      <text x="0" y="-4" text-anchor="middle" font-size="15" font-weight="700" fill="#0f172a">Node B</text>
+      <text x="0" y="17" text-anchor="middle" font-size="11.5" font-weight="600" fill="#2563eb">(Replica 2)</text>
+    </g>
+
+    <!-- NODE C: Right / Replica 3 -->
+    <g transform="translate(200, -10)">
+      <rect x="-65" y="-30" width="130" height="60" rx="6" fill="#eff6ff" stroke="#2563eb" stroke-width="2"/>
+      <text x="0" y="-4" text-anchor="middle" font-size="15" font-weight="700" fill="#0f172a">Node C</text>
+      <text x="0" y="17" text-anchor="middle" font-size="11.5" font-weight="600" fill="#2563eb">(Replica 3)</text>
+    </g>
+
+    <!-- NODE D: Bottom-Right / Non-replica -->
+    <g transform="translate(100, 180)">
+      <rect x="-60" y="-28" width="120" height="56" rx="6" fill="#f8fafc" stroke="#94a3b8" stroke-width="1.5"/>
+      <text x="0" y="6" text-anchor="middle" font-size="14.5" font-weight="600" fill="#64748b">Node D</text>
+    </g>
+
+    <!-- NODE E: Bottom-Left / Non-replica -->
+    <g transform="translate(-150, 145)">
+      <rect x="-60" y="-28" width="120" height="56" rx="6" fill="#f8fafc" stroke="#94a3b8" stroke-width="1.5"/>
+      <text x="0" y="6" text-anchor="middle" font-size="14.5" font-weight="600" fill="#64748b">Node E</text>
+    </g>
+
+    <!-- NODE A: Top-Left / Replica 1 (Expanded with Storage Engine Stack) -->
+    <g transform="translate(-325, -215)">
+      <rect width="275" height="156" rx="6" fill="#ffffff" stroke="#2563eb" stroke-width="2"/>
+      <!-- Header -->
+      <rect width="275" height="34" rx="6" fill="#eff6ff" stroke="none"/>
+      <rect y="18" width="275" height="16" fill="#eff6ff" stroke="none"/>
+      <line x1="0" y1="34" x2="275" y2="34" stroke="#2563eb" stroke-width="1.2"/>
+      <text x="14" y="23" font-size="14.5" font-weight="700" fill="#0f172a">Node A</text>
+      <text x="261" y="23" text-anchor="end" font-size="12" font-weight="600" fill="#2563eb">Replica 1</text>
+
+      <!-- Small stacked box labeled: Storage engine: WAL -> MemTable -> SSTables (Bloom filters, compaction) -->
+      <g transform="translate(12, 44)">
+        <rect width="251" height="100" rx="4" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1"/>
+        <text x="125.5" y="19" text-anchor="middle" font-size="11.5" font-weight="700" fill="#1e293b">Storage engine:</text>
+        <text x="125.5" y="35" text-anchor="middle" font-size="11" font-weight="600" fill="#2563eb">WAL -> MemTable -> SSTables</text>
+        <text x="125.5" y="50" text-anchor="middle" font-size="10" font-weight="500" fill="#64748b">(Bloom filters, compaction)</text>
+
+        <!-- Mini stacked layers -->
+        <g transform="translate(14, 62)">
+          <rect x="0" y="0" width="60" height="26" rx="3" fill="#ffffff" stroke="#94a3b8" stroke-width="1"/>
+          <text x="30" y="17" text-anchor="middle" font-size="10" font-weight="600" fill="#0f172a">WAL</text>
+
+          <path d="M 63 13 L 73 13" fill="none" stroke="#64748b" stroke-width="1.2" marker-end="url(#arrow-subtle)\"/>
+
+          <rect x="76" y="0" width="70" height="26" rx="3" fill="#ffffff" stroke="#94a3b8" stroke-width="1"/>
+          <text x="111" y="17" text-anchor="middle" font-size="10" font-weight="600" fill="#0f172a">MemTable</text>
+
+          <path d="M 149 13 L 159 13" fill="none" stroke="#64748b" stroke-width="1.2" marker-end="url(#arrow-subtle)\"/>
+
+          <rect x="162" y="0" width="60" height="26" rx="3" fill="#ffffff" stroke="#94a3b8" stroke-width="1"/>
+          <text x="192" y="17" text-anchor="middle" font-size="9.5" font-weight="600" fill="#0f172a">SSTables</text>
+        </g>
+      </g>
+    </g>
+  </g>
+
+  <!-- ==================== WRITE PATH (BLUE ARROWS) ==================== -->
+  <!-- Write to Node A: enters directly on left side of Node A -->
+  <path d="M 394 370 L 590 370" fill="none" stroke="#2563eb" stroke-width="1.8" marker-end="url(#arrow-blue)"/>
+
+  <!-- Write to Node B: loops gracefully over top of Node A -->
+  <path d="M 394 330 C 470 155, 740 155, 875 225" fill="none" stroke="#2563eb" stroke-width="1.8" marker-end="url(#arrow-blue)"/>
+
+  <!-- Write to Node C: sweeps cleanly below center text to Node C -->
+  <path d="M 394 405 C 580 500, 840 515, 1050 445" fill="none" stroke="#2563eb" stroke-width="1.8" marker-end="url(#arrow-blue)"/>
+
+  <!-- Return Acknowledgements (2 of 3) from Node A & Node B -->
+  <!-- ACK from Node A -->
+  <path d="M 590 390 L 396 390" fill="none" stroke="#2563eb" stroke-width="1.8" stroke-dasharray="4 3" marker-end="url(#arrow-blue)"/>
+  <!-- ACK from Node B -->
+  <path d="M 875 245 C 740 180, 480 180, 396 348" fill="none" stroke="#2563eb" stroke-width="1.8" stroke-dasharray="4 3" marker-end="url(#arrow-blue)"/>
+
+  <!-- Label Box: W=2 quorum (cleanly in the channel between Coordinator and K8s) -->
+  <g transform="translate(412, 235)">
+    <rect width="118" height="42" rx="4" fill="#ffffff" stroke="#2563eb" stroke-width="1.8"/>
+    <text x="59" y="20" text-anchor="middle" font-size="13" font-weight="700" fill="#2563eb">W=2 quorum</text>
+    <text x="59" y="34" text-anchor="middle" font-size="10" font-weight="600" fill="#1e40af">(2 ACKs return)</text>
+  </g>
+
+  <!-- ==================== READ PATH (SLATE ARROWS) ==================== -->
+  <!-- Read Request to Replicas -->
+  <path d="M 394 475 Q 540 510, 690 490" fill="none" stroke="#475569" stroke-width="1.8" marker-end="url(#arrow-slate)"/>
+  <!-- Read Responses to Coordinator -->
+  <path d="M 690 510 Q 540 530, 396 495" fill="none" stroke="#475569" stroke-width="1.8" stroke-dasharray="3 3" marker-end="url(#arrow-slate)"/>
+
+  <!-- Label Box: R=2 quorum (cleanly in the channel between Coordinator and K8s) -->
+  <g transform="translate(412, 545)">
+    <rect width="118" height="42" rx="4" fill="#ffffff" stroke="#334155" stroke-width="1.8"/>
+    <text x="59" y="20" text-anchor="middle" font-size="13" font-weight="700" fill="#1e293b">R=2 quorum</text>
+    <text x="59" y="34" text-anchor="middle" font-size="10" font-weight="600" fill="#475569">(2 reads agree)</text>
+  </g>
+
+  <!-- ==================== CALLOUTS BELOW RING ==================== -->
+  <!-- Callout 1: Hinted handoff -->
+  <g transform="translate(565, 785)">
+    <rect width="345" height="74" rx="6" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.3"/>
+    <text x="16" y="26" font-size="12.5" font-weight="700" fill="#0f172a">Hinted handoff:</text>
+    <text x="115" y="26" font-size="12" font-weight="400" fill="#334155">a temporary node stores writes</text>
+    <text x="16" y="47" font-size="12" font-weight="400" fill="#334155">for a failed replica and replays them on recovery</text>
+  </g>
+
+  <!-- Callout 2: Read repair -->
+  <g transform="translate(935, 785)">
+    <rect width="345" height="74" rx="6" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.3"/>
+    <text x="16" y="26" font-size="12.5" font-weight="700" fill="#0f172a">Read repair:</text>
+    <text x="96" y="26" font-size="12" font-weight="400" fill="#334155">stale replicas are updated</text>
+    <text x="16" y="47" font-size="12" font-weight="400" fill="#334155">after a quorum read</text>
+  </g>
+
+  <!-- ==================== FAR RIGHT: FASTAPI FEATURE SERVICE ==================== -->
+  <!-- Arrow from Kubernetes StatefulSet -> FastAPI -->
+  <path d="M 1300 427 L 1350 427" fill="none" stroke="#334155" stroke-width="1.8" marker-end="url(#arrow-dark)"/>
+  <text x="1325" y="417" text-anchor="middle" font-size="12" font-weight="700" fill="#64748b">gRPC</text>
+
+  <g transform="translate(1355, 382)">
+    <rect width="220" height="90" rx="6" fill="#f8fafc" stroke="#334155" stroke-width="1.6"/>
+    <text x="110" y="41" text-anchor="middle" font-size="15" font-weight="700" fill="#0f172a">FastAPI feature</text>
+    <text x="110" y="62" text-anchor="middle" font-size="15" font-weight="700" fill="#0f172a">service (gRPC)</text>
+  </g>
+
+</svg>

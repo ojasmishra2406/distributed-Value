@@ -34,6 +34,8 @@ End-to-end prediction pipeline: feature vectors stored in the KV cluster via gRP
 
 ## Architecture
 
+![Distributed Key-Value Store Architecture](docs/architecture.png)
+
 ```
 cmd/
   node/       — KV node binary (gRPC server, storage engine, cluster membership)
