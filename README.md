@@ -5,32 +5,37 @@ A distributed key-value store written in Go, featuring a custom LSM-tree storage
 ## Core Features
 
 ### Custom LSM-tree Storage Engine
-Write-Ahead Log (WAL) with checksummed entries, in-memory Memtable with sorted iteration, SSTable generation with sparse indexing, Bloom filters for negative-lookup acceleration, and background compaction with merge-sort across levels. Group-commit batching coalesces concurrent writes into a single WAL fsync, achieving 34,568 ops/sec on commodity hardware.
+Write-Ahead Log (WAL) with checksummed entries, in-memory Memtable with sorted iteration, SSTable generation with sparse indexing, Bloom filters for negative-lookup acceleration, and background compaction with merge-sort across levels. Group-commit batching (100 entries or 10ms) coalesces concurrent writes into a single WAL fsync: in-process 100%-write throughput rose from 832.53 ops/sec (per-write fsync) to 58,342.00 ops/sec (70.1×) at the exact same load (10,000 writes, 200 concurrent workers), and end-to-end gRPC throughput reached 33,911.67 ops/sec on a single node (Intel Core i5-12500H, 16 GB RAM, NVMe SSD, Windows 11).
 
 ### Masterless Quorum Consensus
-Consistent hash ring for key-to-node mapping with tunable W/R quorum thresholds. Active failure detection via heartbeat monitoring, hinted handoff for writes to temporarily unavailable nodes, and read repair to reconcile stale replicas on read. Partition tolerance verified using real OS-level network partitions (`iptables` rules dropping inter-node traffic while maintaining client connectivity).
+Consistent hash ring for key-to-node mapping with tunable W/R quorum thresholds. Active failure detection via heartbeat monitoring, hinted handoff for writes to temporarily unavailable nodes, and read repair to reconcile stale replicas on read. Partition tolerance verified using real OS-level network partitions (`iptables` rules dropping inter-node traffic while maintaining client connectivity; reads and writes continue without downtime as long as 2 of 3 replicas remain reachable).
 
 ### Flat Vector Similarity Search
-Cosine-similarity brute-force index with full disk persistence. Vectors are serialized to a binary WAL file and recovered on restart. Batched ingestion with pre-allocated write buffers and a single fsync per batch sustains 85,561 vectors/sec at 2M-vector scale. Intra-batch write ordering is correct (last-write-wins for duplicate IDs, verified both in memory and after disk recovery).
+Cosine-similarity brute-force index with full disk persistence. Vectors are serialized to a binary WAL file and recovered on restart. Batched ingestion with pre-allocated write buffers and a single fsync per batch reached 350,633.59 vectors/sec burst on 10,000 random 128-dim vectors (414.75× vs. 845.40 vectors/sec per-record fsync, same data, single-threaded in-process) and sustained 85,561.38 vectors/sec on 2,000,000 precomputed 128-dim vectors (200 workers, in-process, `batch=2000`). Intra-batch write ordering is correct (last-write-wins for duplicate IDs, verified both in memory and after disk recovery).
 
 ### Kubernetes Deployment
 3-replica StatefulSet with PersistentVolumeClaims on local `kind` clusters. Pod deletion triggers automatic recreation by the StatefulSet controller; PVC reattachment preserves data across pod restarts. Verified: write data to a pod, delete the pod, confirm data survives on the recreated pod.
 
 ### ML Feature Serving
-End-to-end prediction pipeline: feature vectors stored in the KV cluster via gRPC, retrieved by a FastAPI service, fed to a trained scikit-learn classifier (LogisticRegression, 88% test accuracy on synthetic data). Measured end-to-end prediction latency: 3.74ms p50.
+End-to-end prediction pipeline: feature vectors stored in the KV cluster via gRPC, retrieved by a FastAPI service, fed to a trained scikit-learn classifier (LogisticRegression, 85.5% test accuracy on synthetic data). Measured end-to-end prediction latency: 5.29ms p50 (5.87ms p95, 30 sequential requests on localhost).
 
 ## Verified Benchmarks
 
-| Metric | Before | After | Improvement |
-|--------|--------|-------|-------------|
-| KV write throughput | 749 ops/sec | 34,568 ops/sec | 46× |
-| Vector ingestion (sustained, 2M vectors) | ~120 vectors/sec | 85,561 vectors/sec | 713× |
-| Vector query latency (10k vectors, flat scan) | — | 1.47–2.3ms p50 | — |
-| ML prediction end-to-end | — | 3.74ms p50 | — |
+| Benchmark | Workload / Conditions | Baseline | Optimized / Measured | Speedup |
+|-----------|----------------------|----------|----------------------|---------|
+| KV writes (in-process, same load) | 1,000 writes, 20 workers, 100% writes | 837.40 ops/sec | 1,689.64 ops/sec | 2.02× |
+| KV writes (in-process, same load) | 10,000 writes, 200 workers, 100% writes | 832.53 ops/sec | 58,342.00 ops/sec | 70.08× |
+| KV writes (over local gRPC) | 10,000 writes, 200 workers, 100% writes (`cmd/bench`) | — | 33,911.67 ops/sec (5.90ms avg) | — |
+| Vector ingestion (burst, same data) | 10,000 random 128-dim vectors, single-threaded, in-process | 845.40 vec/sec | 350,633.59 vec/sec (`batch=2000`) | 414.75× |
+| Vector ingestion (sustained, 2M) | 2,000,000 precomputed 128-dim vectors, 200 workers, in-process (`batch=2000`) | — | 85,561.38 vec/sec | — |
+| Vector query (flat cosine scan) | 100 random queries (`topK=10`) over 10,000 random 128-dim vectors | — | 2.01ms p50 (3.02ms p95, 3.85ms max) | — |
+| ML prediction end-to-end | 30 sequential HTTP requests (FastAPI → gRPC → Go KV → sklearn) | — | 5.29ms p50 (5.87ms p95, 4.21ms min) | — |
 
-**KV throughput breakdown**: the original single-write-per-fsync path hit 749 ops/sec. Adding a group-commit buffer (coalesce up to 100 writes or 10ms, whichever first) pushed it to 1,530 ops/sec. Fixing a hidden O(N) reallocation in the WAL batch serializer (pre-allocating the byte buffer) and increasing client concurrency to 200 workers yielded the final 34,568 ops/sec.
+**Benchmark environment**: single node on localhost, Intel Core i5-12500H (12C/16T), 16 GB RAM, 512 GB Micron 2450 NVMe SSD, Windows 11. KV payloads are small (`key-N` / `val-N`, ~7–10 bytes each). Note that the 2M-vector test measures sustained in-process `InsertBatch` throughput using a precomputed 128-dim vector (not gRPC traffic); the 10k-vector burst test and 10k KV write test are strictly separate workloads.
 
-**Vector throughput breakdown**: the original per-record `binary.Write` directly to the OS file handle generated one syscall per float32 per vector dimension per record. Replacing this with a pre-allocated byte buffer (`make([]byte, 0, totalSize)`) and a single `file.Write(buf)` + `file.Sync()` per batch, combined with 200 concurrent workers, yielded 85,561 vectors/sec sustained over 2M vectors at batch size 2000.
+**Why group-commit scales with concurrency**: per-write `fsync` stays flat at ~833 ops/sec at both 20 and 200 workers because disk `fsync` serializes writes. With group-commit (100 entries or 10ms), 20 workers often wait on the 10ms timer (2.02×), while 200 workers fill 100-entry batches before the timer expires (70.08× in-process, 33,911.67 ops/sec including gRPC overhead).
+
+**Vector write-path optimization**: the original `Insert` called `binary.Write` directly on the unbuffered `os.File` handle per float32 and `fsync`ed every record. `InsertBatch` packs the batch into a single pre-allocated byte buffer (`make([]byte, 0, totalSize)`) and issues one `Write` + one `Sync` per batch.
 
 ## Architecture
 
@@ -57,8 +62,8 @@ mlops/        — FastAPI prediction service + model training scripts
 
 ## Testing
 
-- **Storage engine**: 66.9% statement coverage (`internal/storage`)
-- **Cluster consensus**: 67.8% statement coverage (`internal/cluster`)
+- **Storage engine**: 68.7% statement coverage (`internal/storage`)
+- **Cluster consensus**: 62.2% statement coverage (`internal/cluster`)
 
 **Real bugs found and fixed during testing:**
 - **Compaction data loss**: compaction merge was silently dropping entries under certain key-ordering conditions
